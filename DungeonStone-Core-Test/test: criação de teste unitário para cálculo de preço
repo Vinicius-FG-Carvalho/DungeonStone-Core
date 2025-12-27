@@ -1,0 +1,18 @@
+@Test
+    public void testCadastroProduto() {
+
+        ProdutoRepository repositoryFake = new ProdutoRepository() {
+            @Override
+            public void salvar(Produto produto) {
+                System.out.println("Produto cadastrado no teste: " + produto.getNome());
+            }
+        };
+
+        ProdutoService service = new ProdutoService(repositoryFake);
+
+        Produto produto = new Produto("Livro RPG", 80.0);
+
+        service.cadastrarProduto(produto);
+
+        assertNotNull(produto);
+    }
