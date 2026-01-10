@@ -1,0 +1,18 @@
+package com.dungeonstone.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProdutoDTO {
+
+    private Long id;
+    private String nome;
+    private String categoria;
+    private Double preco;
+    private String descricao;
+    private String emoji;
+}
