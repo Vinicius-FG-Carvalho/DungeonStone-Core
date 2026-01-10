@@ -1,0 +1,40 @@
+package com.dungeonstone.service;
+
+import com.dungeonstone.dto.ProdutoDTO;
+import com.dungeonstone.model.Produto;
+import com.dungeonstone.repository.ProdutoRepository;
+import jakarta.transaction.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+public class ProdutoService {
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    @Transactional
+    public Produto salvarProduto(ProdutoDTO dto) {
+
+        Produto produto = new Produto();
+        produto.setNome(dto.getNome());
+        produto.setCategoria(dto.getCategoria());
+        produto.setPreco(dto.getPreco());
+        produto.setDescricao(dto.getDescricao());
+        produto.setEmoji(obterEmoji(dto.getCategoria()));
+
+        System.out.println("💾 SALVANDO PRODUTO NO BANCO: " + produto.getNome());
+
+        return produtoRepository.save(produto);
+    }
+
+    private String obterEmoji(String categoria) {
+        return switch (categoria.toLowerCase()) {
+            case "dados" -> "🎲";
+            case "livros" -> "📖";
+            case "miniaturas" -> "🐉";
+            case "acessorios" -> "🎒";
+            default -> "🧙";
+        };
+    }
+}
