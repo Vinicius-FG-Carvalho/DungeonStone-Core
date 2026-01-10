@@ -1,0 +1,105 @@
+package com.dungeonstone.controller;
+
+import com.dungeonstone.dto.LoginDTO;
+import com.dungeonstone.dto.UsuarioDTO;
+import com.dungeonstone.model.TipoUsuario;
+import com.dungeonstone.model.Usuario;
+import com.dungeonstone.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AutenticacaoController {
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    // ============================
+    // LOGIN
+    // ============================
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginDTO loginDTO) {
+
+        if (loginDTO.getEmail() == null || loginDTO.getEmail().trim().isEmpty()
+                || loginDTO.getSenha() == null || loginDTO.getSenha().trim().isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(criarMensagemErro("Email e senha são obrigatórios"));
+        }
+
+        return usuarioRepository.findByEmail(loginDTO.getEmail())
+                .filter(usuario -> usuario.getSenha().equals(loginDTO.getSenha()))
+                .map(usuario -> {
+
+                    Map<String, Object> usuarioResponse = new HashMap<>();
+                    usuarioResponse.put("id", usuario.getId());
+                    usuarioResponse.put("email", usuario.getEmail());
+                    usuarioResponse.put("tipo", usuario.getTipo().name()); // ADMIN ou CLIENTE
+
+                    Map<String, Object> response = new HashMap<>();
+                    response.put("sucesso", true);
+                    response.put("mensagem", "Login realizado com sucesso");
+                    response.put("usuario", usuarioResponse);
+
+                    return ResponseEntity.ok(response);
+                })
+                .orElse(ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(criarMensagemErro("Email ou senha inválidos")));
+    }
+
+    // ============================
+    // REGISTRAR (CLIENTE)
+    // ============================
+    @PostMapping("/registrar")
+    public ResponseEntity<?> registrar(@RequestBody LoginDTO registroDTO) {
+
+        if (registroDTO.getEmail() == null || registroDTO.getEmail().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(criarMensagemErro("Email é obrigatório"));
+        }
+
+        if (registroDTO.getSenha() == null || registroDTO.getSenha().length() < 6) {
+            return ResponseEntity.badRequest().body(criarMensagemErro("Senha deve ter no mínimo 6 caracteres"));
+        }
+
+        if (usuarioRepository.findByEmail(registroDTO.getEmail()).isPresent()) {
+            return ResponseEntity.badRequest().body(criarMensagemErro("Email já cadastrado"));
+        }
+
+        Usuario novoUsuario = new Usuario();
+        novoUsuario.setEmail(registroDTO.getEmail());
+        novoUsuario.setSenha(registroDTO.getSenha());
+        novoUsuario.setTipo(TipoUsuario.CLIENTE);
+
+        Usuario salvo = usuarioRepository.save(novoUsuario);
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("sucesso", true);
+        response.put("mensagem", "Usuário registrado com sucesso");
+        response.put("usuario", convertToDTO(salvo));
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/usuario/{id}")
+    public ResponseEntity<UsuarioDTO> obterUsuario(@PathVariable Long id) {
+        return usuarioRepository.findById(id)
+                .map(usuario -> ResponseEntity.ok(convertToDTO(usuario)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    private Map<String, Object> criarMensagemErro(String mensagem) {
+        Map<String, Object> erro = new HashMap<>();
+        erro.put("sucesso", false);
+        erro.put("mensagem", mensagem);
+        return erro;
+    }
+
+    private UsuarioDTO convertToDTO(Usuario usuario) {
+        return new UsuarioDTO(usuario.getId(), usuario.getEmail());
+    }
+}
