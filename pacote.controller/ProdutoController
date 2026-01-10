@@ -1,0 +1,74 @@
+package com.dungeonstone.controller;
+
+import com.dungeonstone.dto.ProdutoDTO;
+import com.dungeonstone.model.Produto;
+import com.dungeonstone.repository.ProdutoRepository;
+import com.dungeonstone.service.ProdutoService;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/produtos")
+public class ProdutoController {
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    // ✅ CADASTRO REAL (USADO PELO ADMIN)
+    @PostMapping
+    public ResponseEntity<ProdutoDTO> cadastrar(@RequestBody ProdutoDTO dto) {
+
+        Produto produto = new Produto();
+        produto.setNome(dto.getNome());
+        produto.setCategoria(dto.getCategoria());
+        produto.setPreco(dto.getPreco());
+        produto.setDescricao(dto.getDescricao());
+        produto.setEmoji(dto.getEmoji());
+
+        Produto salvo = produtoRepository.save(produto);
+
+        ProdutoDTO response = new ProdutoDTO(
+                salvo.getId(),
+                salvo.getNome(),
+                salvo.getCategoria(),
+                salvo.getPreco(),
+                salvo.getDescricao(),
+                salvo.getEmoji()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    // ✅ LISTAGEM
+    @GetMapping
+    public List<ProdutoDTO> listar() {
+        return produtoRepository.findAll().stream()
+                .map(p -> new ProdutoDTO(
+                p.getId(),
+                p.getNome(),
+                p.getCategoria(),
+                p.getPreco(),
+                p.getDescricao(),
+                p.getEmoji()
+        ))
+                .toList();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> excluir(@PathVariable Long id) {
+
+        if (!produtoRepository.existsById(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body("Produto não encontrado");
+        }
+
+        produtoRepository.deleteById(id);
+        return ResponseEntity.ok("Produto excluído com sucesso");
+    }
+
+}
