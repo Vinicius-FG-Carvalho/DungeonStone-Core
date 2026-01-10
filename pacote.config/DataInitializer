@@ -1,0 +1,75 @@
+package com.dungeonstone.config;
+
+import com.dungeonstone.model.Produto;
+import com.dungeonstone.model.TipoUsuario;
+import com.dungeonstone.model.Usuario;
+import com.dungeonstone.repository.ProdutoRepository;
+import com.dungeonstone.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+@Component
+public class DataInitializer implements CommandLineRunner {
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Override
+    public void run(String... args) {
+
+        // ============================
+        // CRIA ADMIN PADRÃO
+        // ============================
+        if (usuarioRepository.findByEmail("admin@dungeonstone.com").isEmpty()) {
+            Usuario admin = new Usuario();
+            admin.setEmail("admin@dungeonstone.com");
+            admin.setSenha("admin123");
+            admin.setTipo(TipoUsuario.ADMIN);
+
+            usuarioRepository.save(admin);
+
+            System.out.println("✅ ADMIN criado:");
+            System.out.println("➡ Email: admin@dungeonstone.com");
+            System.out.println("➡ Senha: admin123");
+        }
+
+        // ============================
+        // PRODUTOS INICIAIS
+        // ============================
+        if (produtoRepository.count() == 0) {
+
+            produtoRepository.save(new Produto(null, "Dado RPG D20 Premium", "dados", 45.00,
+                    "Dado de 20 faces em resina de alta qualidade com acabamento brilhante", "🎲"));
+
+            produtoRepository.save(new Produto(null, "Kit Completo de Dados", "dados", 120.00,
+                    "Set completo com 7 dados poliédricos para RPG", "🎲"));
+
+            produtoRepository.save(new Produto(null, "Livro: O Hobbit", "livros", 65.00,
+                    "Clássico da literatura fantástica de J.R.R. Tolkien", "📖"));
+
+            produtoRepository.save(new Produto(null, "Livro: Dungeons & Dragons Manual", "livros", 150.00,
+                    "Manual oficial do jogo de RPG mais famoso do mundo", "📖"));
+
+            produtoRepository.save(new Produto(null, "Miniatura Dragão Vermelho", "miniaturas", 85.00,
+                    "Miniatura pintada à mão de um dragão vermelho épico", "🐉"));
+
+            produtoRepository.save(new Produto(null, "Miniatura Cavaleiro Medieval", "miniaturas", 55.00,
+                    "Guerreiro medieval com armadura completa", "⚔️"));
+
+            produtoRepository.save(new Produto(null, "Mochila Geek Temática", "acessorios", 95.00,
+                    "Mochila com design geek e compartimentos especiais", "🎒"));
+
+            produtoRepository.save(new Produto(null, "Mousepad RPG", "acessorios", 35.00,
+                    "Mousepad com mapa de dungeon impresso", "🖱️"));
+
+            produtoRepository.save(new Produto(null, "Caneta Temática D&D", "acessorios", 25.00,
+                    "Caneta com design inspirado em Dungeons & Dragons", "✏️"));
+
+            System.out.println("✅ Produtos iniciais carregados com sucesso!");
+        }
+    }
+}
