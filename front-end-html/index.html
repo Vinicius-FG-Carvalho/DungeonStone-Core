@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DungeonStone - Sua loja especializada em produtos geek, RPG e cultura pop.">
+    <title>DungeonStone | Loja Geek & RPG Premium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Header -->
+<header class="header">
+    <div class="container">
+        <div class="header-content">
+            <div class="logo">
+                <h1>⚔️ DungeonStone</h1>
+                <p class="tagline">Sua jornada geek começa aqui</p>
+            </div>
+            <nav class="navbar">
+                <a href="index.html" class="nav-link active">Catálogo</a>
+                <a href="#" class="nav-link">Sobre</a>
+                <a href="#" class="nav-link">Contato</a>
+                <a href="login.html" class="nav-link nav-login">Login</a>
+            </nav>
+            <button class="cart-btn" id="cartBtn">
+                🛒 Carrinho <span class="cart-count" id="cartCount">0</span>
+            </button>
+        </div>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="main">
+    <div class="container">
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <h2>Bem-vindo à DungeonStone</h2>
+                <p>Encontre os melhores produtos para sua aventura geek</p>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <section class="filters">
+            <h3>Filtrar por Categoria</h3>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="todos">Todos</button>
+                <button class="filter-btn" data-filter="dados">Dados RPG</button>
+                <button class="filter-btn" data-filter="livros">Livros</button>
+                <button class="filter-btn" data-filter="miniaturas">Miniaturas</button>
+                <button class="filter-btn" data-filter="acessorios">Acessórios</button>
+            </div>
+        </section>
+
+        <!-- Products Grid -->
+        <section class="products">
+            <h2>Produtos em Destaque</h2>
+            <div class="products-grid" id="productsGrid">
+                <!-- Produtos inseridos via JS -->
+            </div>
+        </section>
+    </div>
+</main>
+
+<!-- Cart Modal -->
+<div class="modal" id="cartModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Seu Carrinho</h2>
+            <button class="close-btn" id="closeCart">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <div id="cartItems"></div>
+        </div>
+
+        <div class="modal-footer">
+            <div class="cart-total">
+                <strong>Total: R$ <span id="cartTotal">0.00</span></strong>
+            </div>
+            <button class="btn btn-primary" id="checkoutBtn">Finalizar Compra</button>
+        </div>
+    </div>
+</div>
+
+<!-- ✅ Modal Aviso Pagamento -->
+<div class="modal" id="paymentModal">
+    <div class="modal-content payment-modal-content">
+        <div class="modal-header">
+            <h2>⚠️ Aviso</h2>
+            <button class="close-btn" id="closePaymentModal">&times;</button>
+        </div>
+
+        <div class="modal-body">
+            <p class="payment-message">
+                ✅ Você será encaminhado para a página de pagamento.
+            </p>
+            <p class="payment-message muted">
+                Este é um projeto acadêmico para fins de estudo e apresentação,
+                portanto não há pagamento real.
+            </p>
+        </div>
+
+        <div class="modal-footer" style="justify-content: flex-end;">
+            <button class="btn btn-primary" id="confirmPaymentBtn">
+                Entendi
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="container">
+        <p>&copy; 2025 DungeonStone. Todos os direitos reservados.</p>
+        <p>Loja especializada em produtos geek, RPG e cultura pop.</p>
+    </div>
+</footer>
+
+<script src="index.js"></script>
+</body>
+</html>
