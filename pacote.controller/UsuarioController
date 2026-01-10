@@ -1,0 +1,50 @@
+package com.dungeonstone.controller;
+
+import com.dungeonstone.dto.UsuarioCadastroDTO;
+import com.dungeonstone.dto.UsuarioDTO;
+import com.dungeonstone.model.Usuario;
+import com.dungeonstone.repository.UsuarioRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/usuarios")
+public class UsuarioController {
+
+    private final UsuarioRepository usuarioRepository;
+
+    public UsuarioController(UsuarioRepository usuarioRepository) {
+        this.usuarioRepository = usuarioRepository;
+    }
+
+    // 🔹 LISTAR USUÁRIOS
+    @GetMapping
+    public List<Usuario> listarUsuarios() {
+        return usuarioRepository.findAll();
+    }
+
+    // 🔹 CADASTRAR USUÁRIO
+    @PostMapping
+    public ResponseEntity<UsuarioDTO> cadastrarUsuario(
+            @RequestBody UsuarioCadastroDTO dto) {
+
+        Usuario usuario = new Usuario();
+        usuario.setEmail(dto.getEmail());
+        usuario.setSenha(dto.getSenha());
+
+        Usuario salvo = usuarioRepository.save(usuario);
+
+        UsuarioDTO response = new UsuarioDTO(
+                salvo.getId(),
+                salvo.getEmail()
+        );
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+}
