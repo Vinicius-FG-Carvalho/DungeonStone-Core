@@ -1,0 +1,6 @@
+package com.dungeonstone.model;
+
+public enum TipoUsuario {
+    ADMIN,
+    CLIENTE
+}
