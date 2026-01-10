@@ -1,0 +1,211 @@
+package com.dungeonstone.controller;
+
+import com.dungeonstone.dto.CarrinhoDTO;
+import com.dungeonstone.dto.ItemCarrinhoDTO;
+import com.dungeonstone.model.Carrinho;
+import com.dungeonstone.model.ItemCarrinho;
+import com.dungeonstone.model.Produto;
+import com.dungeonstone.model.Usuario;
+import com.dungeonstone.repository.CarrinhoRepository;
+import com.dungeonstone.repository.ItemCarrinhoRepository;
+import com.dungeonstone.repository.ProdutoRepository;
+import com.dungeonstone.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+@RestController
+@RequestMapping("/api/carrinho")
+public class CarrinhoController {
+
+    @Autowired
+    private CarrinhoRepository carrinhoRepository;
+
+    @Autowired
+    private ItemCarrinhoRepository itemCarrinhoRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ProdutoRepository produtoRepository;
+
+    @GetMapping("/usuario/{usuarioId}")
+    public ResponseEntity<CarrinhoDTO> obterCarrinho(@PathVariable Long usuarioId) {
+        return carrinhoRepository.findByUsuarioId(usuarioId)
+                .map(this::convertToDTO)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PostMapping("/usuario/{usuarioId}/adicionar")
+    public ResponseEntity<?> adicionarItem(@PathVariable Long usuarioId,
+                                           @RequestParam Long produtoId,
+                                           @RequestParam(defaultValue = "1") Integer quantidade) {
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElse(null);
+        if (usuario == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Produto produto = produtoRepository.findById(produtoId)
+                .orElse(null);
+        if (produto == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Carrinho carrinho = carrinhoRepository.findByUsuarioId(usuarioId)
+                .orElseGet(() -> {
+                    Carrinho novoCarrinho = new Carrinho();
+                    novoCarrinho.setUsuario(usuario);
+                    return carrinhoRepository.save(novoCarrinho);
+                });
+
+        ItemCarrinho itemExistente = itemCarrinhoRepository
+                .findByCarrinhoIdAndProdutoId(carrinho.getId(), produtoId)
+                .orElse(null);
+
+        if (itemExistente != null) {
+            itemExistente.setQuantidade(itemExistente.getQuantidade() + quantidade);
+            itemCarrinhoRepository.save(itemExistente);
+        } else {
+            ItemCarrinho novoItem = new ItemCarrinho();
+            novoItem.setCarrinho(carrinho);
+            novoItem.setProduto(produto);
+            novoItem.setQuantidade(quantidade);
+            itemCarrinhoRepository.save(novoItem);
+        }
+
+        carrinho = carrinhoRepository.findById(carrinho.getId()).orElse(carrinho);
+        return ResponseEntity.ok(convertToDTO(carrinho));
+    }
+
+    @PutMapping("/usuario/{usuarioId}/item/{itemId}")
+    public ResponseEntity<?> atualizarQuantidade(@PathVariable Long usuarioId,
+                                                 @PathVariable Long itemId,
+                                                 @RequestParam Integer quantidade) {
+        ItemCarrinho item = itemCarrinhoRepository.findById(itemId)
+                .orElse(null);
+
+        if (item == null || !item.getCarrinho().getUsuario().getId().equals(usuarioId)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        if (quantidade <= 0) {
+            itemCarrinhoRepository.deleteById(itemId);
+        } else {
+            item.setQuantidade(quantidade);
+            itemCarrinhoRepository.save(item);
+        }
+
+        Carrinho carrinho = carrinhoRepository.findByUsuarioId(usuarioId)
+                .orElse(null);
+        if (carrinho == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertToDTO(carrinho));
+    }
+
+    @DeleteMapping("/usuario/{usuarioId}/item/{itemId}")
+    public ResponseEntity<?> removerItem(@PathVariable Long usuarioId,
+                                         @PathVariable Long itemId) {
+        ItemCarrinho item = itemCarrinhoRepository.findById(itemId)
+                .orElse(null);
+
+        if (item == null || !item.getCarrinho().getUsuario().getId().equals(usuarioId)) {
+            return ResponseEntity.notFound().build();
+        }
+
+        itemCarrinhoRepository.deleteById(itemId);
+
+        Carrinho carrinho = carrinhoRepository.findByUsuarioId(usuarioId)
+                .orElse(null);
+        if (carrinho == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(convertToDTO(carrinho));
+    }
+
+    @PostMapping("/usuario/{usuarioId}/checkout")
+    public ResponseEntity<?> checkout(@PathVariable Long usuarioId) {
+        Carrinho carrinho = carrinhoRepository.findByUsuarioId(usuarioId)
+                .orElse(null);
+
+        if (carrinho == null || carrinho.getItens().isEmpty()) {
+            return ResponseEntity.badRequest()
+                    .body(criarMensagemErro("Carrinho vazio"));
+        }
+
+        Double total = carrinho.calcularTotal();
+        Integer totalItens = carrinho.getItens().stream()
+                .mapToInt(ItemCarrinho::getQuantidade)
+                .sum();
+
+        Map<String, Object> response = new HashMap<>();
+        response.put("sucesso", true);
+        response.put("mensagem", "Compra realizada com sucesso");
+        response.put("totalItens", totalItens);
+        response.put("total", total);
+
+        // Limpar carrinho após checkout
+        carrinho.getItens().clear();
+        carrinhoRepository.save(carrinho);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @DeleteMapping("/usuario/{usuarioId}/limpar")
+    public ResponseEntity<?> limparCarrinho(@PathVariable Long usuarioId) {
+        Carrinho carrinho = carrinhoRepository.findByUsuarioId(usuarioId)
+                .orElse(null);
+
+        if (carrinho == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        carrinho.getItens().clear();
+        carrinhoRepository.save(carrinho);
+
+        return ResponseEntity.ok(convertToDTO(carrinho));
+    }
+
+    private CarrinhoDTO convertToDTO(Carrinho carrinho) {
+        CarrinhoDTO dto = new CarrinhoDTO();
+        dto.setId(carrinho.getId());
+        dto.setUsuarioId(carrinho.getUsuario().getId());
+        dto.setItens(carrinho.getItens().stream()
+                .map(this::convertItemToDTO)
+                .collect(Collectors.toList()));
+        dto.setTotal(carrinho.calcularTotal());
+        return dto;
+    }
+
+    private ItemCarrinhoDTO convertItemToDTO(ItemCarrinho item) {
+        ItemCarrinhoDTO dto = new ItemCarrinhoDTO();
+        dto.setId(item.getId());
+        dto.setProduto(new com.dungeonstone.dto.ProdutoDTO(
+                item.getProduto().getId(),
+                item.getProduto().getNome(),
+                item.getProduto().getCategoria(),
+                item.getProduto().getPreco(),
+                item.getProduto().getDescricao(),
+                item.getProduto().getEmoji()
+        ));
+        dto.setQuantidade(item.getQuantidade());
+        dto.setSubtotal(item.calcularSubtotal());
+        return dto;
+    }
+
+    private Map<String, Object> criarMensagemErro(String mensagem) {
+        Map<String, Object> erro = new HashMap<>();
+        erro.put("sucesso", false);
+        erro.put("mensagem", mensagem);
+        return erro;
+    }
+}
